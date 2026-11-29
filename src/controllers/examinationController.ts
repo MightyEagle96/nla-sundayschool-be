@@ -1,12 +1,11 @@
 import { Request, Response } from "express";
+import CandidateResponses, { IResponses } from "../models/candidateResponses";
+import ClassCategoryModel from "../models/classCategoryModel";
 import examinationModel from "../models/examinationModel";
-import { AuthenticatedTeacher } from "../models/teacherModel";
 import questionBankModel from "../models/questionBankModel";
 import { AuthenticatedStudent } from "../models/studentModel";
+import { AuthenticatedTeacher } from "../models/teacherModel";
 import { ConcurrentJobQueue } from "../utils/DataQueue";
-import CandidateResponses, { IResponses } from "../models/candidateResponses";
-import e from "cors";
-import ClassCategoryModel from "../models/classCategoryModel";
 
 export const createExamination = async (
   req: AuthenticatedTeacher,
@@ -157,6 +156,46 @@ export const viewActiveExamination = async (
   });
 };
 
+export const viewActiveExaminationByTeacher = async (
+  req: AuthenticatedTeacher,
+  res: Response,
+) => {
+  if (!req.teacher) {
+    return res.status(403).send("This route is only accessible by teachers");
+  }
+  const examination = await examinationModel.findOne({ active: true }).lean();
+
+  if (!examination) {
+    return res.status(404).send("No active examination found");
+  }
+
+  res.send(examination);
+};
+
+export const viewExamQuestions = async (
+  req: AuthenticatedTeacher,
+  res: Response,
+) => {
+  if (!req.teacher) {
+    return res.status(403).send("This route is only accessible by teachers");
+  }
+  const examination = await examinationModel.findById(req.query.id);
+
+  if (!examination) {
+    return res.status(404).send("Examination not found");
+  }
+
+  const questionBank = await questionBankModel.findOne({
+    examination: req.query.id,
+    classCategory: req.teacher.classCategory,
+  });
+
+  if (!questionBank) {
+    return res.status(404).send("Question bank not found");
+  }
+
+  res.send(questionBank.questions);
+};
 export const viewExamination = async (
   req: AuthenticatedStudent,
   res: Response,

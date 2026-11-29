@@ -1,5 +1,6 @@
 import { Router } from "express";
-import { authenticateToken } from "../controllers/jwtController";
+import { restrictToAdmin } from "../controllers/accountController";
+import { viewExamResults } from "../controllers/adminDashboard";
 import {
   createExamination,
   deleteExamination,
@@ -9,12 +10,13 @@ import {
   toggleActivation,
   updateDuration,
   viewActiveExamination,
+  viewActiveExaminationByTeacher,
   viewExamination,
   viewExaminations,
+  viewExamQuestions,
   viewResults,
 } from "../controllers/examinationController";
-import { restrictToAdmin } from "../controllers/accountController";
-import { viewExamResults } from "../controllers/adminDashboard";
+import { authenticateToken } from "../controllers/jwtController";
 
 const examinationRouter = Router();
 
@@ -29,6 +31,13 @@ examinationRouter
     toggleActivation,
   )
   .get("/viewactiveexamination", authenticateToken, viewActiveExamination)
+  .get(
+    "/viewactiveexaminationteacher",
+    authenticateToken,
+    viewActiveExaminationByTeacher,
+  )
+  .get("/viewexamquestions", authenticateToken, viewExamQuestions)
+
   .get("/viewexamination", authenticateToken, viewExamination)
   .get("/results", authenticateToken, viewResults)
   .patch("/updateduration", authenticateToken, restrictToAdmin, updateDuration)

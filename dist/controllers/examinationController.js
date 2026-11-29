@@ -12,12 +12,12 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getExamTranscript = exports.generateExamTranscript = exports.handleAssessmentScore = exports.saveResponses = exports.shuffleArray = exports.fetchQuestions = exports.updateDuration = exports.toggleActivation = exports.viewResults = exports.viewExamination = exports.viewActiveExamination = exports.deleteExamination = exports.viewExaminations = exports.createExamination = void 0;
+exports.getExamTranscript = exports.generateExamTranscript = exports.handleAssessmentScore = exports.saveResponses = exports.shuffleArray = exports.fetchQuestions = exports.updateDuration = exports.toggleActivation = exports.viewResults = exports.viewExamination = exports.viewExamQuestions = exports.viewActiveExaminationByTeacher = exports.viewActiveExamination = exports.deleteExamination = exports.viewExaminations = exports.createExamination = void 0;
+const candidateResponses_1 = __importDefault(require("../models/candidateResponses"));
+const classCategoryModel_1 = __importDefault(require("../models/classCategoryModel"));
 const examinationModel_1 = __importDefault(require("../models/examinationModel"));
 const questionBankModel_1 = __importDefault(require("../models/questionBankModel"));
 const DataQueue_1 = require("../utils/DataQueue");
-const candidateResponses_1 = __importDefault(require("../models/candidateResponses"));
-const classCategoryModel_1 = __importDefault(require("../models/classCategoryModel"));
 const createExamination = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     var _a;
     try {
@@ -136,6 +136,35 @@ const viewActiveExamination = (req, res) => __awaiter(void 0, void 0, void 0, fu
     res.send(Object.assign(Object.assign({}, examination), { hasTakenThisExamination: hasTakenThisExamination ? true : false }));
 });
 exports.viewActiveExamination = viewActiveExamination;
+const viewActiveExaminationByTeacher = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    if (!req.teacher) {
+        return res.status(403).send("This route is only accessible by teachers");
+    }
+    const examination = yield examinationModel_1.default.findOne({ active: true }).lean();
+    if (!examination) {
+        return res.status(404).send("No active examination found");
+    }
+    res.send(examination);
+});
+exports.viewActiveExaminationByTeacher = viewActiveExaminationByTeacher;
+const viewExamQuestions = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    if (!req.teacher) {
+        return res.status(403).send("This route is only accessible by teachers");
+    }
+    const examination = yield examinationModel_1.default.findById(req.query.id);
+    if (!examination) {
+        return res.status(404).send("Examination not found");
+    }
+    const questionBank = yield questionBankModel_1.default.findOne({
+        examination: req.query.id,
+        classCategory: req.teacher.classCategory,
+    });
+    if (!questionBank) {
+        return res.status(404).send("Question bank not found");
+    }
+    res.send(questionBank.questions);
+});
+exports.viewExamQuestions = viewExamQuestions;
 const viewExamination = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     if (!req.student) {
         return res.status(403).send("This route is only accessible by students");
